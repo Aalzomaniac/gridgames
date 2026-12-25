@@ -1,0 +1,14 @@
+# Android / Gradle build outputs
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/www/
+android/local.properties
+*.apk
+*.aab
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f6f5f1" id="meta-theme-color" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="GRID//" />
+  <meta name="description" content="Minimalist monochrome Sudoku and 2048 puzzle suite built for phones. Classic, Mini, Killer, X-Sudoku, Thermo, Daily, Powers of 3, Fibonacci, Reverse, Obstacles, Timed & Zen." />
+  <title>GRID // Sudoku &amp; 2048</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="apple-touch-icon" href="icons/icon.svg" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Persistent Editorial Header -->
+    <header class="folio-bar">
+      <button type="button" class="folio-brand" id="btn-home" aria-label="Return to home menu">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-text">GRID<span class="brand-slash">//</span></span>
+      </button>
+
+      <div class="folio-controls">
+        <button type="button" class="icon-chip" id="btn-sound" aria-label="Toggle sound" aria-pressed="true" title="Sound">
+          <span class="chip-label" id="sound-label">SND</span>
+        </button>
+        <button type="button" class="icon-chip" id="btn-haptic" aria-label="Toggle haptics" aria-pressed="true" title="Haptics">
+          <span class="chip-label" id="haptic-label">VIB</span>
+        </button>
+        <button type="button" class="icon-chip" id="btn-theme" aria-label="Toggle dark and light theme" title="Invert theme">
+          <span class="chip-label" id="theme-label">INV</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main View Stack -->
+    <main class="view-container">
+      <!-- HOME HUB VIEW -->
+      <section id="view-home" class="view active" aria-label="Game menu">
+        <div class="hero-plate corner-frame">
+          <div class="hero-meta">
+            <span>VOL. 01 — POCKET EDITION</span>
+            <span id="hero-date">TODAY</span>
+          </div>
+          <h1 class="hero-title">LOGIC &amp;<br /><em>NUMBERS</em></h1>
+          <p class="hero-sub">Monochrome puzzle suite. Works offline.</p>
+
+          <div class="daily-strip" id="btn-daily-launch" role="button" tabindex="0" aria-label="Launch Daily Sudoku Challenge">
+            <div class="daily-left">
+              <span class="tag-pill">DAILY</span>
+              <span class="daily-title" id="daily-summary">Sudoku Challenge</span>
+            </div>
+            <div class="daily-right">
+              <span class="streak-num" id="home-streak">0</span>
+              <span class="streak-lbl">STREAK</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sudoku Section -->
+        <div class="catalog-section">
+          <div class="section-head">
+            <h2>I. SUDOKU</h2>
+            <span class="section-line" aria-hidden="true"></span>
+            <span class="section-count">06 MODES</span>
+          </div>
+
+          <div class="difficulty-row" role="radiogroup" aria-label="Sudoku difficulty">
+            <button type="button" class="diff-btn active" data-diff="easy">EASY</button>
+            <button type="button" class="diff-btn" data-diff="medium">MED</button>
+            <button type="button" class="diff-btn" data-diff="hard">HARD</button>
+            <button type="button" class="diff-btn" data-diff="expert">EXPT</button>
+          </div>
+
+          <div class="mode-grid">
+            <button type="button" class="mode-card" data-launch="sudoku" data-mode="classic">
+              <span class="mode-index">01</span>
+              <span class="mode-name">Classic</span>
+              <span class="mode-desc">9×9 standard grid</span>
+            </button>
+            <button type="button" class="mode-card" data-launch="sudoku" data-mode="mini6">
+              <span class="mode-index">02</span>
+              <span class="mode-name">Mini 6×6</span>
+              <span class="mode-desc">Quick 2×3 boxes</span>
+            </button>
+            <button type="button" class="mode-card" data-launch="sudoku" data-mode="mini4">
+              <span class="mode-index">03</span>
+              <span class="mode-name">Mini 4×4</span>
+              <span class="mode-desc">Sprint 2×2 boxes</span>
+            </button>
+            <button type="button" class="mode-card" data-launch="sudoku" data-mode="killer">
+              <span class="mode-index">04</span>
+              <span class="mode-name">Killer</span>
+              <span class="mode-desc">Dashed sum cages</span>
+            </button>
+            <button type="button" class="mode-card" data-launch="sudoku" data-mode="diagonal">
+              <span class="mode-index">05</span>
+              <span class="mode-name">X-Sudoku</span>
+              <span class="mode-desc">Main diagonals 1–9</span>
+            </button>
+            <button type="button" class="mode-card" data-launch="sudoku" data-mode="thermo">
+              <span class="mode-index">06</span>
+              <span class="mode-name">Thermo</span>
+              <span class="mode-desc">Increasing paths</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2048 Section -->
+        <div class="catalog-section">
+          <div class="section-head">
+            <h2>II. 2048</h2>
+            <span class="section-line" aria-hidden="true"></span>
+            <span class="section-count">08 MODES</span>
+          </div>
+
+          <div class="mode-grid">
+            <button type="button" class="mode-card" data-launch="2048" data-mode="classic4">
+              <span class="mode-index">01</span>
+              <span class="mode-name">Classic</span>
+              <span class="mode-desc">4×4 merge to 2048</span>
+            </button>
+            <button type="button" class="mode-card" data-launch="2048" data-mode="grid3">
+              <span class="mode-index">02</span>
+              <span class="mode-name">3×3 Tight</span>
+              <span class="mode-desc">High-pressure grid</span>
+            </button>
+            <button type="button" class="mode-card" data-launch="2048" data-mode="grid5">
+              <span class="mode-index">03</span>
+              <span class="mode-name">5×5 Wide</span>
+              <span class="mode-desc">Longer chains</span>
+            </button>
+            <button type="button" class="mode-card" data-launch="2048" data-mode="grid6">
+              <span class="mode-index">04</span>
+              <span class="mode-name">6×6 Mega</span>
+              <span class="mode-desc">Deep board play</span>
+            </button>
+            <button type="button" class="mode-card" data-launch="2048" data-mode="threes">
+              <span class="mode-index">05</span>
+              <span class="mode-name">Powers of 3</span>
+              <span class="mode-desc">1+2=3, 3+3=6…</span>
+            </button>
+            <button type="button" class="mode-card" data-launch="2048" data-mode="fibonacci">
+              <span class="mode-index">06</span>
+              <span class="mode-name">Fibonacci</span>
+              <span class="mode-desc">1+1=2, 2+3=5…</span>
+            </button>
+            <button type="button" class="mode-card" data-launch="2048" data-mode="reverse">
+              <span class="mode-index">07</span>
+              <span class="mode-name">Reverse</span>
+              <span class="mode-desc">Halve 2048 to 2</span>
+            </button>
+            <button type="button" class="mode-card" data-launch="2048" data-mode="obstacle">
+              <span class="mode-index">08</span>
+              <span class="mode-name">Blocked</span>
+              <span class="mode-desc">Locked wall tiles</span>
+            </button>
+          </div>
+
+          <div class="mode-pair">
+            <button type="button" class="mode-card compact" data-launch="2048" data-mode="timed">
+              <span class="mode-index">09</span>
+              <span class="mode-name">Timed 2:00</span>
+              <span class="mode-desc">Beat the clock</span>
+            </button>
+            <button type="button" class="mode-card compact" data-launch="2048" data-mode="zen">
+              <span class="mode-index">10</span>
+              <span class="mode-name">Zen Endless</span>
+              <span class="mode-desc">No cap, free undo</span>
+            </button>
+          </div>
+        </div>
+
+        <footer class="home-footer">
+          <button type="button" class="text-btn" id="btn-stats">STATS</button>
+          <span>•</span>
+          <button type="button" class="text-btn" id="btn-rules">RULES</button>
+          <span>•</span>
+          <span class="offline-badge" id="offline-badge">PWA READY</span>
+        </footer>
+      </section>
+
+      <!-- SUDOKU VIEW -->
+      <section id="view-sudoku" class="view" aria-label="Sudoku game">
+        <div class="game-top-bar">
+          <div class="game-title-block">
+            <button type="button" class="back-btn" id="sudoku-back" aria-label="Back to menu">←</button>
+            <div>
+              <h2 class="game-title" id="sudoku-title">CLASSIC 9×9</h2>
+              <div class="game-sub" id="sudoku-subtitle">EASY</div>
+            </div>
+          </div>
+          <div class="ticker-row">
+            <div class="ticker-box">
+              <span class="ticker-lbl">ERR</span>
+              <span class="ticker-val" id="sudoku-mistakes">0/3</span>
+            </div>
+            <div class="ticker-box">
+              <span class="ticker-lbl">TIME</span>
+              <span class="ticker-val" id="sudoku-timer">00:00</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="board-stage">
+          <div class="sudoku-frame corner-frame" id="sudoku-frame">
+            <div class="sudoku-grid" id="sudoku-grid" role="grid" aria-label="Sudoku grid"></div>
+            <svg class="sudoku-overlay" id="sudoku-overlay" aria-hidden="true"></svg>
+            <div class="board-veil hidden" id="sudoku-pause-veil">
+              <div class="veil-card">
+                <p class="veil-title">PAUSED</p>
+                <button type="button" class="btn-primary" id="sudoku-resume-btn">RESUME</button>
+              </div>
+            </div>
+            <div class="board-loading hidden" id="sudoku-loading">
+              <span class="loading-box">GENERATING…</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sudoku-hint-bar" id="sudoku-hint-bar"></div>
+
+        <div class="action-strip">
+          <button type="button" class="tool-btn" id="sdk-undo" aria-label="Undo move">UNDO</button>
+          <button type="button" class="tool-btn" id="sdk-erase" aria-label="Erase cell">ERASE</button>
+          <button type="button" class="tool-btn" id="sdk-notes" aria-pressed="false" aria-label="Toggle pencil notes">NOTES</button>
+          <button type="button" class="tool-btn" id="sdk-hint" aria-label="Use hint">HINT</button>
+          <button type="button" class="tool-btn" id="sdk-pause" aria-label="Pause timer">PAUSE</button>
+        </div>
+
+        <div class="numpad" id="sudoku-numpad" aria-label="Number keypad"></div>
+
+        <div class="game-bottom-row">
+          <button type="button" class="btn-outline" id="sdk-new">NEW PUZZLE</button>
+          <button type="button" class="btn-outline" id="sdk-rules">MODE INFO</button>
+        </div>
+      </section>
+
+      <!-- 2048 VIEW -->
+      <section id="view-2048" class="view" aria-label="2048 game">
+        <div class="game-top-bar">
+          <div class="game-title-block">
+            <button type="button" class="back-btn" id="g2048-back" aria-label="Back to menu">←</button>
+            <div>
+              <h2 class="game-title" id="g2048-title">CLASSIC 2048</h2>
+              <div class="game-sub" id="g2048-subtitle">4×4 GRID</div>
+            </div>
+          </div>
+          <div class="ticker-row">
+            <div class="ticker-box">
+              <span class="ticker-lbl">SCORE</span>
+              <span class="ticker-val" id="g2048-score">0</span>
+            </div>
+            <div class="ticker-box">
+              <span class="ticker-lbl">BEST</span>
+              <span class="ticker-val" id="g2048-best">0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="g2048-meta-strip">
+          <span id="g2048-goal-badge">GOAL: 2048</span>
+          <span id="g2048-timer-badge" class="hidden">02:00</span>
+          <span id="g2048-moves-badge">MOVES: 0</span>
+        </div>
+
+        <div class="board-stage">
+          <div class="g2048-frame corner-frame" id="g2048-frame">
+            <div class="g2048-board" id="g2048-board" role="application" aria-label="2048 game board. Swipe or use arrow keys to move tiles."></div>
+            <div class="board-veil hidden" id="g2048-veil">
+              <div class="veil-card">
+                <p class="veil-title" id="g2048-veil-title">GAME OVER</p>
+                <p class="veil-sub" id="g2048-veil-sub">SCORE: 0</p>
+                <div class="veil-actions">
+                  <button type="button" class="btn-primary" id="g2048-continue-btn">CONTINUE</button>
+                  <button type="button" class="btn-outline" id="g2048-retry-btn">NEW RUN</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p class="swipe-tip" id="g2048-rule-tip">Swipe anywhere on the grid (or use arrow keys) to merge.</p>
+
+        <div class="action-strip g2048-actions">
+          <button type="button" class="tool-btn" id="g2048-undo">UNDO</button>
+          <button type="button" class="tool-btn" id="g2048-new">RESTART</button>
+          <button type="button" class="tool-btn" id="g2048-rules">RULES</button>
+        </div>
+
+        <!-- Subtle D-pad option for one-handed tap play -->
+        <div class="dpad" aria-label="Directional controls">
+          <span aria-hidden="true"></span>
+          <button type="button" class="dpad-btn" data-dir="up" aria-label="Move up">↑</button>
+          <span aria-hidden="true"></span>
+          <button type="button" class="dpad-btn" data-dir="left" aria-label="Move left">←</button>
+          <button type="button" class="dpad-btn" data-dir="down" aria-label="Move down">↓</button>
+          <button type="button" class="dpad-btn" data-dir="right" aria-label="Move right">→</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Stats Dialog -->
+  <dialog id="dialog-stats" class="brutal-dialog">
+    <div class="dialog-head">
+      <h3>RECORD LEDGER</h3>
+      <button type="button" class="close-btn" data-close-dialog aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body" id="stats-content"></div>
+    <div class="dialog-foot">
+      <button type="button" class="btn-outline" id="btn-reset-stats">RESET DATA</button>
+      <button type="button" class="btn-primary" data-close-dialog>DONE</button>
+    </div>
+  </dialog>
+
+  <!-- Rules Dialog -->
+  <dialog id="dialog-rules" class="brutal-dialog">
+    <div class="dialog-head">
+      <h3 id="rules-title">HOW TO PLAY</h3>
+      <button type="button" class="close-btn" data-close-dialog aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body" id="rules-content"></div>
+    <div class="dialog-foot">
+      <button type="button" class="btn-primary" data-close-dialog>GOT IT</button>
+    </div>
+  </dialog>
+
+  <!-- Victory / Completion Dialog -->
+  <dialog id="dialog-win" class="brutal-dialog">
+    <div class="dialog-head">
+      <h3 id="win-title">SOLVED</h3>
+      <button type="button" class="close-btn" data-close-dialog aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body" id="win-content"></div>
+    <div class="dialog-foot">
+      <button type="button" class="btn-outline" id="win-home-btn">MENU</button>
+      <button type="button" class="btn-primary" id="win-next-btn">NEW GAME</button>
+    </div>
+  </dialog>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
