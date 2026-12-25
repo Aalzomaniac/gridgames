@@ -224,37 +224,70 @@ export function spawnTile(state, forcedVal = null) {
   return `${r},${c}`;
 }
 
-function slideLine(line, ruleset) {
-  // Respect OBSTACLE walls by splitting line into segments
-  const result = Array(line.length).fill(0);
-  const mergedIndices = [];
+function slideLineWithCoords(items, ruleset) {
+  // items: [{ r, c, v }]
+  const out = items.map((it) => ({ r: it.r, c: it.c, v: it.v }));
+  const moves = []; // { fromR, fromC, toR, toC, fromVal, toVal, merged }
+  const mergedKeys = new Set();
   let gain = 0;
   let segStart = 0;
 
-  while (segStart < line.length) {
-    if (line[segStart] === OBSTACLE) {
-      result[segStart] = OBSTACLE;
+  while (segStart < items.length) {
+    if (items[segStart].v === OBSTACLE) {
+      out[segStart].v = OBSTACLE;
       segStart++;
       continue;
     }
     let segEnd = segStart;
-    while (segEnd < line.length && line[segEnd] !== OBSTACLE) segEnd++;
+    while (segEnd < items.length && items[segEnd].v !== OBSTACLE) segEnd++;
 
     const compact = [];
     for (let i = segStart; i < segEnd; i++) {
-      if (line[i] > 0) compact.push(line[i]);
+      out[i].v = 0;
+      if (items[i].v > 0) compact.push(items[i]);
     }
 
     let write = segStart;
     for (let i = 0; i < compact.length; i++) {
-      if (i + 1 < compact.length && canMerge(compact[i], compact[i + 1], ruleset)) {
-        const val = mergedValue(compact[i], compact[i + 1], ruleset);
-        result[write] = val;
-        mergedIndices.push(write);
+      const dest = items[write];
+      if (i + 1 < compact.length && canMerge(compact[i].v, compact[i + 1].v, ruleset)) {
+        const val = mergedValue(compact[i].v, compact[i + 1].v, ruleset);
+        out[write].v = val;
+        mergedKeys.add(`${dest.r},${dest.c}`);
+        moves.push({
+          fromR: compact[i].r,
+          fromC: compact[i].c,
+          toR: dest.r,
+          toC: dest.c,
+          fromVal: compact[i].v,
+          toVal: val,
+          merged: true,
+          source: true
+        });
+        moves.push({
+          fromR: compact[i + 1].r,
+          fromC: compact[i + 1].c,
+          toR: dest.r,
+          toC: dest.c,
+          fromVal: compact[i + 1].v,
+          toVal: val,
+          merged: true,
+          source: true
+        });
         gain += ruleset === 'reverse' ? (2048 / val) * 16 : val;
         i++;
       } else {
-        result[write] = compact[i];
+        out[write].v = compact[i].v;
+        moves.push({
+          fromR: compact[i].r,
+          fromC: compact[i].c,
+          toR: dest.r,
+          toC: dest.c,
+          fromVal: compact[i].v,
+          toVal: compact[i].v,
+          merged: false,
+          source: false
+        });
       }
       write++;
     }
@@ -262,8 +295,8 @@ function slideLine(line, ruleset) {
     segStart = segEnd;
   }
 
-  const changed = line.some((v, idx) => v !== result[idx]);
-  return { result, mergedIndices, gain, changed };
+  const changed = items.some((it, idx) => it.v !== out[idx].v);
+  return { result: out.map((o) => o.v), mergedKeys, moves, gain, changed };
 }
 
 export function moveG2048(state, dir) {
@@ -278,20 +311,19 @@ export function moveG2048(state, dir) {
   let moved = false;
   let totalGain = 0;
   const mergedKeys = new Set();
+  const animations = [];
 
   const processLine = (getCoord, setLine) => {
-    const line = [];
+    const items = [];
     for (let i = 0; i < size; i++) {
       const [r, c] = getCoord(i);
-      line.push(state.grid[r][c]);
+      items.push({ r, c, v: state.grid[r][c] });
     }
-    const { result, mergedIndices, gain, changed } = slideLine(line, ruleset);
+    const { result, mergedKeys: lineMerged, moves: lineMoves, gain, changed } = slideLineWithCoords(items, ruleset);
     if (changed) moved = true;
     totalGain += gain;
-    mergedIndices.forEach((mi) => {
-      const [mr, mc] = getCoord(mi);
-      mergedKeys.add(`${mr},${mc}`);
-    });
+    lineMerged.forEach((k) => mergedKeys.add(k));
+    animations.push(...lineMoves);
     setLine(result);
   };
 
@@ -357,7 +389,7 @@ export function moveG2048(state, dir) {
     state.over = true;
   }
 
-  return { moved: true, mergedKeys, newKey, justWon, gained: Math.round(totalGain) };
+  return { moved: true, mergedKeys, newKey, animations, justWon, gained: Math.round(totalGain) };
 }
 
 export function hasMoves(state) {

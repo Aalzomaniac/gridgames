@@ -22,8 +22,14 @@ export class SudokuUI {
     this.elOverlay = document.getElementById('sudoku-overlay');
     this.elNumpad = document.getElementById('sudoku-numpad');
     this.elHintBar = document.getElementById('sudoku-hint-bar');
+    this.elProgressLabel = document.getElementById('sudoku-progress-label');
+    this.elProgressFill = document.getElementById('sudoku-progress-fill');
     this.elPauseVeil = document.getElementById('sudoku-pause-veil');
     this.elLoading = document.getElementById('sudoku-loading');
+
+    this.cellEls = [];
+    this.lastPlacedKey = null;
+    this.lastErrorKey = null;
 
     this.btnNotes = document.getElementById('sdk-notes');
     this.btnHint = document.getElementById('sdk-hint');
@@ -292,6 +298,8 @@ export class SudokuUI {
 
     if (val !== this.game.solution[r][c]) {
       this.game.mistakes++;
+      this.lastErrorKey = `${r},${c}`;
+      this.lastPlacedKey = `${r},${c}`;
       feedback.tick('error');
       if (this.game.mistakes >= this.game.maxMistakes) {
         this.save();
@@ -301,6 +309,8 @@ export class SudokuUI {
         return;
       }
     } else {
+      this.lastErrorKey = null;
+      this.lastPlacedKey = `${r},${c}`;
       this.clearPeerNotes(r, c, val);
       feedback.tick('tap');
     }
@@ -328,6 +338,7 @@ export class SudokuUI {
   }
 
   renderAll() {
+    this.buildBoardDOM();
     this.updateMeta();
     this.renderBoard();
     this.renderOverlay();
@@ -347,27 +358,35 @@ export class SudokuUI {
     this.btnUndo.disabled = this.game.history.length === 0;
     this.btnNotes.setAttribute('aria-pressed', String(this.notesMode));
 
+    // Live completion progress bar
+    const total = this.game.size * this.game.size;
+    let filled = 0;
+    for (let r = 0; r < this.game.size; r++) {
+      for (let c = 0; c < this.game.size; c++) {
+        if (this.game.board[r][c] > 0) filled++;
+      }
+    }
+    const pct = Math.round((filled / total) * 100);
+    if (this.elProgressLabel) this.elProgressLabel.textContent = `${filled} / ${total} · ${pct}%`;
+    if (this.elProgressFill) this.elProgressFill.style.width = `${pct}%`;
+
     if (this.selected && this.game.killer) {
       const [sr, sc] = this.selected;
       const cage = this.game.cages.find((cg) => cg.cells.some(([r, c]) => r === sr && c === sc));
       this.elHintBar.textContent = cage ? `CAGE SUM: ${cage.sum} (${cage.cells.length} CELLS)` : '';
     } else if (this.game.thermo) {
-      this.elHintBar.textContent = 'BULB → TIP: STRICTLY INCREASING';
+      this.elHintBar.textContent = 'BULB → TIP INCREASING';
     } else if (this.game.diagonal) {
-      this.elHintBar.textContent = 'HATCHED DIAGONALS MUST CONTAIN 1–9';
+      this.elHintBar.textContent = 'DIAGONALS: 1–9';
     } else {
       this.elHintBar.textContent = '';
     }
   }
 
-  renderBoard() {
+  buildBoardDOM() {
     if (!this.game) return;
-    const { size, boxR, boxC, diagonal, board, givens, notes, cages } = this.game;
-    const conflicts = getConflicts(this.game);
-    const [sr, sc] = this.selected || [-1, -1];
-    const selectedVal = sr >= 0 ? board[sr][sc] : 0;
+    const { size, boxR, boxC, diagonal, cages } = this.game;
 
-    // Lookup cage anchors
     const anchorMap = new Map();
     if (cages && cages.length) {
       for (const cg of cages) {
@@ -378,8 +397,10 @@ export class SudokuUI {
     this.elGrid.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
     this.elGrid.style.gridTemplateRows = `repeat(${size}, 1fr)`;
     this.elGrid.innerHTML = '';
+    this.cellEls = [];
 
     for (let r = 0; r < size; r++) {
+      const rowEls = [];
       for (let c = 0; c < size; c++) {
         const cell = document.createElement('button');
         cell.type = 'button';
@@ -393,6 +414,58 @@ export class SudokuUI {
         if (r === size - 1) cell.classList.add('edge-bottom');
         if (diagonal && (r === c || r + c === size - 1)) cell.classList.add('diag');
 
+        const sumLabel = anchorMap.get(`${r},${c}`);
+        if (sumLabel !== undefined) {
+          const badge = document.createElement('span');
+          badge.className = 'sdk-cage-sum';
+          badge.textContent = String(sumLabel);
+          cell.appendChild(badge);
+        }
+
+        const valSpan = document.createElement('span');
+        valSpan.className = 'sdk-val';
+        cell.appendChild(valSpan);
+
+        const notesWrap = document.createElement('div');
+        notesWrap.className = `sdk-notes size-${size}`;
+        const noteSpans = [];
+        for (let d = 1; d <= size; d++) {
+          const s = document.createElement('span');
+          notesWrap.appendChild(s);
+          noteSpans.push(s);
+        }
+        cell.appendChild(notesWrap);
+
+        cell.addEventListener('click', () => {
+          this.selected = [r, c];
+          this.lastPlacedKey = null;
+          this.lastErrorKey = null;
+          feedback.tick('tap');
+          this.renderBoard();
+          this.updateMeta();
+        });
+
+        this.elGrid.appendChild(cell);
+        rowEls.push({ cell, valSpan, notesWrap, noteSpans });
+      }
+      this.cellEls.push(rowEls);
+    }
+  }
+
+  renderBoard() {
+    if (!this.game) return;
+    if (this.cellEls.length !== this.game.size) this.buildBoardDOM();
+
+    const { size, boxR, boxC, diagonal, board, givens, notes } = this.game;
+    const conflicts = getConflicts(this.game);
+    const [sr, sc] = this.selected || [-1, -1];
+    const selectedVal = sr >= 0 ? board[sr][sc] : 0;
+
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        const { cell, valSpan, notesWrap, noteSpans } = this.cellEls[r][c];
+        const k = `${r},${c}`;
+        const val = board[r][c];
         const isSel = r === sr && c === sc;
         const isPeer =
           sr >= 0 &&
@@ -403,47 +476,41 @@ export class SudokuUI {
             (diagonal &&
               ((r === c && sr === sc) || (r + c === size - 1 && sr + sc === size - 1))));
 
-        if (isPeer && !isSel) cell.classList.add('peer');
-        const val = board[r][c];
-        if (selectedVal > 0 && val === selectedVal && !isSel) cell.classList.add('same-num');
-        if (isSel) cell.classList.add('selected');
-        if (givens[r][c] !== 0) cell.classList.add('given');
-        else if (val !== 0) cell.classList.add('user-val');
-        if (conflicts.has(`${r},${c}`)) cell.classList.add('conflict');
+        cell.classList.toggle('peer', isPeer && !isSel);
+        cell.classList.toggle('same-num', selectedVal > 0 && val === selectedVal && !isSel);
+        cell.classList.toggle('selected', isSel);
+        cell.classList.toggle('given', givens[r][c] !== 0);
+        cell.classList.toggle('user-val', givens[r][c] === 0 && val !== 0);
+        cell.classList.toggle('conflict', conflicts.has(k));
 
-        const sumLabel = anchorMap.get(`${r},${c}`);
-        if (sumLabel !== undefined) {
-          const badge = document.createElement('span');
-          badge.className = 'sdk-cage-sum';
-          badge.textContent = String(sumLabel);
-          cell.appendChild(badge);
+        // Trigger one-shot spring / shake animations smoothly
+        cell.classList.remove('just-placed', 'just-error');
+        if (k === this.lastPlacedKey || k === this.lastErrorKey) {
+          void cell.offsetWidth;
+          if (k === this.lastPlacedKey) cell.classList.add('just-placed');
+          if (k === this.lastErrorKey) cell.classList.add('just-error');
         }
 
         if (val !== 0) {
-          const txt = document.createElement('span');
-          txt.textContent = String(val);
-          cell.appendChild(txt);
-        } else if (notes[r][c].length > 0) {
-          const nWrap = document.createElement('div');
-          nWrap.className = `sdk-notes size-${size}`;
-          for (let d = 1; d <= size; d++) {
-            const s = document.createElement('span');
-            s.textContent = notes[r][c].includes(d) ? String(d) : '';
-            nWrap.appendChild(s);
+          valSpan.textContent = String(val);
+          notesWrap.classList.add('hidden');
+        } else {
+          valSpan.textContent = '';
+          const cellNotes = notes[r][c];
+          if (cellNotes.length > 0) {
+            notesWrap.classList.remove('hidden');
+            for (let d = 1; d <= size; d++) {
+              noteSpans[d - 1].textContent = cellNotes.includes(d) ? String(d) : '';
+            }
+          } else {
+            notesWrap.classList.add('hidden');
           }
-          cell.appendChild(nWrap);
         }
-
-        cell.addEventListener('click', () => {
-          this.selected = [r, c];
-          feedback.tick('tap');
-          this.renderBoard();
-          this.updateMeta();
-        });
-
-        this.elGrid.appendChild(cell);
       }
     }
+
+    this.lastPlacedKey = null;
+    this.lastErrorKey = null;
   }
 
   renderOverlay() {

@@ -1,9 +1,9 @@
-// App Controller: routing, theme/sound/haptic toggles, stats, streak, Android bridge & SW
+// App Controller: splash animation, 2-choice portal -> hub -> game routing, theme/sound/haptics, Android bridge & SW
 import { G2048_MODES } from './g2048-engine.js';
 import { G2048UI } from './g2048-ui.js';
 import { SUDOKU_MODES, getDailySpec } from './sudoku-engine.js';
 import { SudokuUI } from './sudoku-ui.js';
-import { feedback, formatTime, loadJSON, saveJSON, showToast, todayKey } from './utils.js';
+import { feedback, formatTime, loadJSON, saveJSON, showToast } from './utils.js';
 
 const PREFS_KEY = 'grid_prefs_v1';
 const STATS_KEY = 'grid_stats_v1';
@@ -28,6 +28,8 @@ const stats = { ...defaultStats, ...loadJSON(STATS_KEY, {}) };
 
 const views = {
   home: document.getElementById('view-home'),
+  sudokuHub: document.getElementById('view-sudoku-hub'),
+  g2048Hub: document.getElementById('view-2048-hub'),
   sudoku: document.getElementById('view-sudoku'),
   g2048: document.getElementById('view-2048')
 };
@@ -35,6 +37,25 @@ const views = {
 const dialogStats = document.getElementById('dialog-stats');
 const dialogRules = document.getElementById('dialog-rules');
 const dialogWin = document.getElementById('dialog-win');
+const splash = document.getElementById('splash-screen');
+
+let currentView = 'home';
+
+function dismissSplash() {
+  if (!splash || splash.classList.contains('is-done')) return;
+  splash.classList.add('is-done');
+  setTimeout(() => {
+    splash.style.display = 'none';
+  }, 560);
+}
+
+if (splash) {
+  const splashTimer = setTimeout(dismissSplash, 2050);
+  splash.addEventListener('click', () => {
+    clearTimeout(splashTimer);
+    dismissSplash();
+  });
+}
 
 function applyPrefs() {
   document.documentElement.setAttribute('data-theme', prefs.theme);
@@ -60,27 +81,42 @@ function applyPrefs() {
 }
 
 function showView(name) {
+  currentView = name;
   Object.entries(views).forEach(([key, el]) => {
-    el.classList.toggle('active', key === name);
+    if (!el) return;
+    const isActive = key === name;
+    el.classList.remove('active');
+    if (isActive) {
+      // Force reflow so enter animation replays smoothly
+      void el.offsetWidth;
+      el.classList.add('active');
+    }
   });
   window.scrollTo({ top: 0, behavior: 'instant' });
-  if (name === 'home') {
+
+  if (name === 'home' || name === 'sudokuHub' || name === 'g2048Hub') {
     sudokuUI.pause();
     sudokuUI.stopTimer();
     g2048UI.stopTimer();
-    refreshHomeMeta();
+    refreshMeta();
   }
 }
 
-function refreshHomeMeta() {
+function refreshMeta() {
   const daily = getDailySpec();
   const modeLabel = SUDOKU_MODES[daily.mode].label;
   const solvedToday = Boolean(stats.dailySolved[daily.dateStr]);
+
   document.getElementById('hero-date').textContent = daily.dateStr;
   document.getElementById('daily-summary').textContent = solvedToday
     ? `${modeLabel} · SOLVED ✓`
     : `${modeLabel} (${daily.difficulty.toUpperCase()})`;
   document.getElementById('home-streak').textContent = String(stats.streak || 0);
+  document.getElementById('home-streak-line').textContent = `STREAK: ${stats.streak || 0}`;
+
+  const bests = loadJSON('grid_2048_best_v1', {});
+  const topBest = Math.max(0, ...Object.values(bests).map((v) => Number(v) || 0));
+  document.getElementById('home-best-line').textContent = `BEST: ${topBest}`;
 }
 
 function openRules(title, html) {
@@ -167,20 +203,43 @@ const g2048UI = new G2048UI({
   onBestUpdate: () => {}
 });
 
-// Header toggles
+// Header & navigation buttons
 document.getElementById('btn-home').addEventListener('click', () => {
   feedback.tick('tap');
   showView('home');
 });
-document.getElementById('sudoku-back').addEventListener('click', () => {
+
+document.getElementById('open-sudoku-hub').addEventListener('click', () => {
   feedback.tick('tap');
-  showView('home');
+  showView('sudokuHub');
 });
-document.getElementById('g2048-back').addEventListener('click', () => {
+
+document.getElementById('open-2048-hub').addEventListener('click', () => {
+  feedback.tick('tap');
+  showView('g2048Hub');
+});
+
+document.getElementById('sudoku-hub-back').addEventListener('click', () => {
   feedback.tick('tap');
   showView('home');
 });
 
+document.getElementById('g2048-hub-back').addEventListener('click', () => {
+  feedback.tick('tap');
+  showView('home');
+});
+
+document.getElementById('sudoku-back').addEventListener('click', () => {
+  feedback.tick('tap');
+  showView('sudokuHub');
+});
+
+document.getElementById('g2048-back').addEventListener('click', () => {
+  feedback.tick('tap');
+  showView('g2048Hub');
+});
+
+// Toggles
 document.getElementById('btn-sound').addEventListener('click', () => {
   prefs.sound = !prefs.sound;
   applyPrefs();
@@ -243,7 +302,7 @@ document.getElementById('btn-reset-stats').addEventListener('click', () => {
   Object.assign(stats, defaultStats);
   g2048UI.bests = {};
   dialogStats.close();
-  refreshHomeMeta();
+  refreshMeta();
   showToast('RECORDS CLEARED');
 });
 
@@ -253,7 +312,7 @@ document.querySelectorAll('[data-close-dialog]').forEach((btn) => {
 
 document.getElementById('win-home-btn').addEventListener('click', () => {
   dialogWin.close();
-  showView('home');
+  showView('sudokuHub');
 });
 
 document.getElementById('win-next-btn').addEventListener('click', () => {
@@ -263,17 +322,17 @@ document.getElementById('win-next-btn').addEventListener('click', () => {
 
 // Android Hardware / Gesture Back button handler
 window.__GRID_BACK__ = () => {
+  if (splash && !splash.classList.contains('is-done')) { dismissSplash(); return true; }
   if (dialogStats.open) { dialogStats.close(); return true; }
   if (dialogRules.open) { dialogRules.close(); return true; }
   if (dialogWin.open) { dialogWin.close(); return true; }
-  if (views.sudoku.classList.contains('active') || views.g2048.classList.contains('active')) {
-    showView('home');
-    return true;
-  }
+  if (currentView === 'sudoku') { showView('sudokuHub'); return true; }
+  if (currentView === 'g2048') { showView('g2048Hub'); return true; }
+  if (currentView === 'sudokuHub' || currentView === 'g2048Hub') { showView('home'); return true; }
   return false;
 };
 
-// Register Service Worker only on HTTP(S) web hosting (skip inside Android WebViewAssetLoader offline shell)
+// Register Service Worker only on HTTP(S) web hosting
 if ('serviceWorker' in navigator && location.hostname !== 'appassets.androidplatform.net') {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').then(() => {
@@ -288,4 +347,4 @@ if ('serviceWorker' in navigator && location.hostname !== 'appassets.androidplat
 
 // Boot
 applyPrefs();
-refreshHomeMeta();
+refreshMeta();

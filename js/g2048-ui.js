@@ -208,15 +208,15 @@ export class G2048UI {
 
     feedback.tick(res.mergedKeys.size > 0 ? 'merge' : 'tap');
     this.save();
-    this.render();
+    this.animateAndRender(res.animations, res.mergedKeys, res.newKey);
 
     if (res.justWon && !this.state.keepPlaying) {
       feedback.tick('win');
-      this.showVeil('GOAL REACHED', `SCORE: ${this.state.score}`, true);
+      setTimeout(() => this.showVeil('GOAL REACHED', `SCORE: ${this.state.score}`, true), 260);
     } else if (this.state.over) {
       this.stopTimer();
       feedback.tick('error');
-      this.showVeil('NO MOVES LEFT', `SCORE: ${this.state.score}`, false);
+      setTimeout(() => this.showVeil('NO MOVES LEFT', `SCORE: ${this.state.score}`, false), 260);
     }
   }
 
@@ -227,56 +227,85 @@ export class G2048UI {
     this.elVeil.classList.remove('hidden');
   }
 
-  getTier(val, ruleset) {
+  getGradientIndex(val, ruleset) {
     if (val <= 0) return 0;
     if (ruleset === 'reverse') {
-      if (val >= 1024) return 1;
-      if (val >= 256) return 2;
-      if (val >= 64) return 3;
-      if (val >= 8) return 4;
-      return 5;
+      const steps = [2048, 1024, 512, 256, 128, 64, 32, 16, 8, 4, 2];
+      const idx = steps.indexOf(val);
+      return idx >= 0 ? Math.min(11, idx) : 11;
     }
     if (ruleset === 'threes') {
-      if (val <= 3) return 1;
-      if (val <= 24) return 2;
-      if (val <= 96) return 3;
-      if (val <= 384) return 4;
-      return 5;
+      const steps = [1, 2, 3, 6, 12, 24, 48, 96, 192, 384, 768, 1536];
+      const idx = steps.indexOf(val);
+      return idx >= 0 ? idx : Math.min(11, Math.round(Math.log2(val)));
     }
     if (ruleset === 'fib') {
-      if (val <= 3) return 1;
-      if (val <= 21) return 2;
-      if (val <= 144) return 3;
-      if (val <= 987) return 4;
-      return 5;
+      const steps = [1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987, 1597, 2584];
+      const idx = steps.indexOf(val);
+      return idx >= 0 ? idx % 12 : 11;
     }
-    if (val <= 8) return 1;
-    if (val <= 32) return 2;
-    if (val <= 128) return 3;
-    if (val <= 512) return 4;
-    return 5;
+    // Standard powers of 2: 2 -> g-0, 4 -> g-1, ..., 2048 -> g-10, 4096+ -> g-11
+    return Math.min(11, Math.max(0, Math.round(Math.log2(val)) - 1));
   }
 
   getFontSize(val, size) {
     const digits = String(val).length;
-    const base = size === 3 ? 2.1 : size === 4 ? 1.65 : size === 5 ? 1.3 : 1.05;
-    if (digits >= 5) return `${base * 0.6}rem`;
+    const base = size === 3 ? 2.1 : size === 4 ? 1.6 : size === 5 ? 1.25 : 1.0;
+    if (digits >= 5) return `${base * 0.58}rem`;
     if (digits === 4) return `${base * 0.72}rem`;
     if (digits === 3) return `${base * 0.85}rem`;
     return `${base}rem`;
   }
 
-  render() {
-    if (!this.state) return;
-    const spec = G2048_MODES[this.state.mode];
-    const { size, grid, score, moves, ruleset } = this.state;
+  getCellMetrics(size) {
+    const layer = this.elBoard.querySelector('.g2048-tile-layer');
+    const gap = 6;
+    const rect = layer ? layer.getBoundingClientRect() : this.elBoard.getBoundingClientRect();
+    const w = Math.max(100, rect.width);
+    const cellSize = (w - gap * (size - 1)) / size;
+    return { gap, cellSize };
+  }
 
+  ensureLayers() {
+    if (!this.state) return;
+    const { size, grid } = this.state;
+    let bg = this.elBoard.querySelector('.g2048-bg-grid');
+    let layer = this.elBoard.querySelector('.g2048-tile-layer');
+    if (!bg || !layer || Number(this.elBoard.dataset.size) !== size) {
+      this.elBoard.innerHTML = '';
+      this.elBoard.dataset.size = String(size);
+
+      bg = document.createElement('div');
+      bg.className = 'g2048-bg-grid';
+      bg.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+      bg.style.gridTemplateRows = `repeat(${size}, 1fr)`;
+
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          const slot = document.createElement('div');
+          slot.className = 'tile-bg-slot';
+          if (grid[r][c] === OBSTACLE) slot.classList.add('obstacle');
+          bg.appendChild(slot);
+        }
+      }
+
+      layer = document.createElement('div');
+      layer.className = 'g2048-tile-layer';
+
+      this.elBoard.appendChild(bg);
+      this.elBoard.appendChild(layer);
+    }
+    return layer;
+  }
+
+  updateHeaderMeta() {
+    const spec = G2048_MODES[this.state.mode];
     this.elTitle.textContent = spec.label;
     this.elSub.textContent = spec.sub;
-    this.elScore.textContent = String(score);
+    this.elScore.textContent = String(this.state.score);
     this.elBest.textContent = String(this.bests[this.state.mode] || 0);
     this.elGoal.textContent = spec.zen ? 'ENDLESS' : `GOAL: ${spec.goal}`;
-    this.elMoves.textContent = `MOVES: ${moves}`;
+    this.elMoves.textContent = `MOVES: ${this.state.moves}`;
     this.elTip.textContent = spec.desc;
     this.btnUndo.disabled = this.state.history.length === 0;
 
@@ -286,33 +315,87 @@ export class G2048UI {
     } else {
       this.elTimer.classList.add('hidden');
     }
+  }
 
-    this.elBoard.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
-    this.elBoard.style.gridTemplateRows = `repeat(${size}, 1fr)`;
-    this.elBoard.innerHTML = '';
+  makeTileEl(val, r, c, cellSize, gap, extraClass = '') {
+    const el = document.createElement('div');
+    const gIdx = this.getGradientIndex(val, this.state.ruleset);
+    el.className = `tile-moving g-${gIdx} ${extraClass}`.trim();
+    const tx = `${c * (cellSize + gap)}px`;
+    const ty = `${r * (cellSize + gap)}px`;
+    el.style.width = `${cellSize}px`;
+    el.style.height = `${cellSize}px`;
+    el.style.fontSize = this.getFontSize(val, this.state.size);
+    el.style.setProperty('--tx', tx);
+    el.style.setProperty('--ty', ty);
+    el.style.transform = `translate3d(${tx}, ${ty}, 0)`;
+    el.textContent = String(val);
+    return el;
+  }
+
+  animateAndRender(animations, mergedKeys, newKey) {
+    if (!this.state) return;
+    this.updateHeaderMeta();
+    const layer = this.ensureLayers();
+    const { size } = this.state;
+    const { gap, cellSize } = this.getCellMetrics(size);
+
+    clearTimeout(this._animTimer);
+    layer.innerHTML = '';
+
+    // 1. Place all moving source tiles at their OLD coordinates
+    const movers = animations.map((mv) => {
+      const el = this.makeTileEl(
+        mv.fromVal,
+        mv.fromR,
+        mv.fromC,
+        cellSize,
+        gap,
+        mv.source ? 'is-merged-src' : ''
+      );
+      layer.appendChild(el);
+      return { el, mv };
+    });
+
+    // 2. Next frame: slide every tile smoothly to its destination coordinate
+    requestAnimationFrame(() => {
+      movers.forEach(({ el, mv }) => {
+        const tx = `${mv.toC * (cellSize + gap)}px`;
+        const ty = `${mv.toR * (cellSize + gap)}px`;
+        el.style.setProperty('--tx', tx);
+        el.style.setProperty('--ty', ty);
+        el.style.transform = `translate3d(${tx}, ${ty}, 0)`;
+      });
+    });
+
+    // 3. After slide finishes, swap merged collisions into new gradient color + pop animation
+    this._animTimer = setTimeout(() => {
+      this.renderTiles(mergedKeys, newKey);
+    }, 165);
+  }
+
+  renderTiles(mergedKeys = new Set(), newKey = null) {
+    if (!this.state) return;
+    const layer = this.ensureLayers();
+    const { size, grid } = this.state;
+    const { gap, cellSize } = this.getCellMetrics(size);
+    layer.innerHTML = '';
 
     for (let r = 0; r < size; r++) {
       for (let c = 0; c < size; c++) {
         const val = grid[r][c];
-        const slot = document.createElement('div');
-        slot.className = 'tile-slot';
-
-        if (val === OBSTACLE) {
-          slot.classList.add('obstacle');
-          slot.setAttribute('aria-label', 'Locked wall');
-        } else if (val > 0) {
-          const tier = this.getTier(val, ruleset);
-          slot.classList.add('filled', `tier-${tier}`);
-          slot.style.fontSize = this.getFontSize(val, size);
-          slot.textContent = String(val);
-
-          const k = `${r},${c}`;
-          if (k === this.lastNewKey) slot.classList.add('is-new');
-          if (this.lastMerged.has(k)) slot.classList.add('is-merged');
-        }
-
-        this.elBoard.appendChild(slot);
+        if (val <= 0) continue;
+        const k = `${r},${c}`;
+        const cls = mergedKeys.has(k) ? 'is-merged' : k === newKey ? 'is-new' : '';
+        layer.appendChild(this.makeTileEl(val, r, c, cellSize, gap, cls));
       }
     }
+  }
+
+  render() {
+    if (!this.state) return;
+    this.updateHeaderMeta();
+    this.ensureLayers();
+    this.renderTiles(this.lastMerged, this.lastNewKey);
   }
 }

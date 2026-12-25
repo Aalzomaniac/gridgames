@@ -6,7 +6,7 @@
     <application
         android:allowBackup="true"
         android:icon="@drawable/ic_launcher_grid"
-        android:label="GRID//"
+        android:label="Aalzomaniac"
         android:roundIcon="@drawable/ic_launcher_grid"
         android:supportsRtl="true"
         android:theme="@style/Theme.GridPuzzles">
