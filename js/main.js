@@ -305,6 +305,8 @@ document.querySelectorAll('[data-launch]').forEach((card) => {
 // Footer & dialogs
 document.getElementById('btn-stats').addEventListener('click', openStats);
 document.getElementById('btn-rules').addEventListener('click', openAllRules);
+document.getElementById('btn-stats-2048').addEventListener('click', openStats);
+document.getElementById('btn-rules-2048').addEventListener('click', openAllRules);
 
 document.getElementById('btn-reset-stats').addEventListener('click', () => {
   if (!confirm('Reset all saved scores, streaks, and Sudoku records?')) return;

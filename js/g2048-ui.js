@@ -74,16 +74,17 @@ export class G2048UI {
       });
     });
 
-    // Pointer/Touch swipe gestures on the board frame
-    const frame = document.getElementById('g2048-frame');
+    // Full-screen touch swipe gestures anywhere on the 2048 view
+    const swipeSurface = document.getElementById('view-2048');
     let startX = 0;
     let startY = 0;
     let tracking = false;
 
-    frame.addEventListener(
+    swipeSurface.addEventListener(
       'touchstart',
       (e) => {
         if (!e.touches.length) return;
+        if (e.target.closest('button')) return;
         startX = e.touches[0].clientX;
         startY = e.touches[0].clientY;
         tracking = true;
@@ -91,7 +92,7 @@ export class G2048UI {
       { passive: true }
     );
 
-    frame.addEventListener(
+    swipeSurface.addEventListener(
       'touchmove',
       (e) => {
         if (tracking) e.preventDefault();
@@ -99,7 +100,7 @@ export class G2048UI {
       { passive: false }
     );
 
-    frame.addEventListener(
+    swipeSurface.addEventListener(
       'touchend',
       (e) => {
         if (!tracking || !e.changedTouches.length) return;
