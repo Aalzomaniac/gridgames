@@ -1,4 +1,4 @@
-// App Controller: splash animation, 2-choice portal -> hub -> game routing, theme/sound/haptics, Android bridge & SW
+// App Controller: minimal "GRID GAME" splash (1s delay), 50/50 split home, hubs, games & Android bridge
 import { G2048_MODES } from './g2048-engine.js';
 import { G2048UI } from './g2048-ui.js';
 import { SUDOKU_MODES, getDailySpec } from './sudoku-engine.js';
@@ -46,15 +46,12 @@ function dismissSplash() {
   splash.classList.add('is-done');
   setTimeout(() => {
     splash.style.display = 'none';
-  }, 560);
+  }, 520);
 }
 
+// 1s delayed entrance + ~1.5s readable hold -> smooth fade into 50/50 split home
 if (splash) {
-  const splashTimer = setTimeout(dismissSplash, 2050);
-  splash.addEventListener('click', () => {
-    clearTimeout(splashTimer);
-    dismissSplash();
-  });
+  setTimeout(dismissSplash, 2600);
 }
 
 function applyPrefs() {
@@ -82,12 +79,14 @@ function applyPrefs() {
 
 function showView(name) {
   currentView = name;
+  document.body.classList.toggle('on-home', name === 'home');
+  document.body.classList.toggle('on-sudoku', name === 'sudoku');
+
   Object.entries(views).forEach(([key, el]) => {
     if (!el) return;
     const isActive = key === name;
     el.classList.remove('active');
     if (isActive) {
-      // Force reflow so enter animation replays smoothly
       void el.offsetWidth;
       el.classList.add('active');
     }
@@ -107,16 +106,14 @@ function refreshMeta() {
   const modeLabel = SUDOKU_MODES[daily.mode].label;
   const solvedToday = Boolean(stats.dailySolved[daily.dateStr]);
 
-  document.getElementById('hero-date').textContent = daily.dateStr;
-  document.getElementById('daily-summary').textContent = solvedToday
-    ? `${modeLabel} · SOLVED ✓`
-    : `${modeLabel} (${daily.difficulty.toUpperCase()})`;
-  document.getElementById('home-streak').textContent = String(stats.streak || 0);
-  document.getElementById('home-streak-line').textContent = `STREAK: ${stats.streak || 0}`;
-
-  const bests = loadJSON('grid_2048_best_v1', {});
-  const topBest = Math.max(0, ...Object.values(bests).map((v) => Number(v) || 0));
-  document.getElementById('home-best-line').textContent = `BEST: ${topBest}`;
+  const dailySummary = document.getElementById('daily-summary');
+  if (dailySummary) {
+    dailySummary.textContent = solvedToday
+      ? `${modeLabel} · SOLVED ✓`
+      : `${modeLabel} (${daily.difficulty.toUpperCase()})`;
+  }
+  const streakEl = document.getElementById('home-streak');
+  if (streakEl) streakEl.textContent = String(stats.streak || 0);
 }
 
 function openRules(title, html) {
@@ -203,37 +200,47 @@ const g2048UI = new G2048UI({
   onBestUpdate: () => {}
 });
 
+// Cool ripple + pulse button animation for 50/50 split home choices
+function bindSplitButton(id, targetView) {
+  const btn = document.getElementById(id);
+  const ripple = btn.querySelector('.split-ripple');
+  btn.addEventListener('click', (e) => {
+    const rect = btn.getBoundingClientRect();
+    const x = e.clientX ? e.clientX - rect.left : rect.width / 2;
+    const y = e.clientY ? e.clientY - rect.top : rect.height / 2;
+    ripple.style.left = `${x}px`;
+    ripple.style.top = `${y}px`;
+    btn.classList.remove('is-pressing');
+    void btn.offsetWidth;
+    btn.classList.add('is-pressing');
+    feedback.tick('merge');
+    setTimeout(() => {
+      btn.classList.remove('is-pressing');
+      showView(targetView);
+    }, 240);
+  });
+}
+
+bindSplitButton('open-sudoku-hub', 'sudokuHub');
+bindSplitButton('open-2048-hub', 'g2048Hub');
+
 // Header & navigation buttons
 document.getElementById('btn-home').addEventListener('click', () => {
   feedback.tick('tap');
   showView('home');
 });
-
-document.getElementById('open-sudoku-hub').addEventListener('click', () => {
-  feedback.tick('tap');
-  showView('sudokuHub');
-});
-
-document.getElementById('open-2048-hub').addEventListener('click', () => {
-  feedback.tick('tap');
-  showView('g2048Hub');
-});
-
 document.getElementById('sudoku-hub-back').addEventListener('click', () => {
   feedback.tick('tap');
   showView('home');
 });
-
 document.getElementById('g2048-hub-back').addEventListener('click', () => {
   feedback.tick('tap');
   showView('home');
 });
-
 document.getElementById('sudoku-back').addEventListener('click', () => {
   feedback.tick('tap');
   showView('sudokuHub');
 });
-
 document.getElementById('g2048-back').addEventListener('click', () => {
   feedback.tick('tap');
   showView('g2048Hub');
@@ -246,7 +253,6 @@ document.getElementById('btn-sound').addEventListener('click', () => {
   feedback.tick('tap');
   showToast(prefs.sound ? 'SOUND ON' : 'SOUND OFF');
 });
-
 document.getElementById('btn-haptic').addEventListener('click', () => {
   prefs.haptic = !prefs.haptic;
   applyPrefs();
@@ -254,11 +260,14 @@ document.getElementById('btn-haptic').addEventListener('click', () => {
   showToast(prefs.haptic ? 'HAPTICS ON' : 'HAPTICS OFF');
 });
 
-document.getElementById('btn-theme').addEventListener('click', () => {
+function toggleTheme() {
   prefs.theme = prefs.theme === 'light' ? 'dark' : 'light';
   applyPrefs();
   feedback.tick('tap');
-});
+}
+
+document.getElementById('btn-theme').addEventListener('click', toggleTheme);
+document.getElementById('sdk-theme-quick').addEventListener('click', toggleTheme);
 
 // Difficulty selector
 document.querySelectorAll('.diff-btn').forEach((btn) => {
@@ -332,17 +341,11 @@ window.__GRID_BACK__ = () => {
   return false;
 };
 
-// Register Service Worker only on HTTP(S) web hosting
+// Service worker for web hosting
 if ('serviceWorker' in navigator && location.hostname !== 'appassets.androidplatform.net') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').then(() => {
-      const badge = document.getElementById('offline-badge');
-      if (badge) badge.textContent = 'OFFLINE OK';
-    }).catch(() => {});
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
   });
-} else {
-  const badge = document.getElementById('offline-badge');
-  if (badge) badge.textContent = 'APK OFFLINE';
 }
 
 // Boot

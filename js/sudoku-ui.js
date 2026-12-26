@@ -17,13 +17,12 @@ export class SudokuUI {
     this.elTitle = document.getElementById('sudoku-title');
     this.elSubtitle = document.getElementById('sudoku-subtitle');
     this.elMistakes = document.getElementById('sudoku-mistakes');
+    this.elScore = document.getElementById('sudoku-score');
     this.elTimer = document.getElementById('sudoku-timer');
     this.elGrid = document.getElementById('sudoku-grid');
     this.elOverlay = document.getElementById('sudoku-overlay');
     this.elNumpad = document.getElementById('sudoku-numpad');
     this.elHintBar = document.getElementById('sudoku-hint-bar');
-    this.elProgressLabel = document.getElementById('sudoku-progress-label');
-    this.elProgressFill = document.getElementById('sudoku-progress-fill');
     this.elPauseVeil = document.getElementById('sudoku-pause-veil');
     this.elLoading = document.getElementById('sudoku-loading');
 
@@ -32,7 +31,9 @@ export class SudokuUI {
     this.lastErrorKey = null;
 
     this.btnNotes = document.getElementById('sdk-notes');
+    this.elNotesBadge = document.getElementById('sdk-notes-badge');
     this.btnHint = document.getElementById('sdk-hint');
+    this.elHintBadge = document.getElementById('sdk-hint-badge');
     this.btnUndo = document.getElementById('sdk-undo');
 
     this.bindEvents();
@@ -298,6 +299,7 @@ export class SudokuUI {
 
     if (val !== this.game.solution[r][c]) {
       this.game.mistakes++;
+      this.game.score = Math.max(0, (this.game.score || 0) - 25);
       this.lastErrorKey = `${r},${c}`;
       this.lastPlacedKey = `${r},${c}`;
       feedback.tick('error');
@@ -309,6 +311,7 @@ export class SudokuUI {
         return;
       }
     } else {
+      this.game.score = (this.game.score || 0) + 50;
       this.lastErrorKey = null;
       this.lastPlacedKey = `${r},${c}`;
       this.clearPeerNotes(r, c, val);
@@ -348,27 +351,16 @@ export class SudokuUI {
   updateMeta() {
     if (!this.game) return;
     const spec = SUDOKU_MODES[this.game.mode];
-    this.elTitle.textContent = this.game.dailyDate ? `DAILY // ${spec.label}` : spec.label;
-    this.elSubtitle.textContent = this.game.dailyDate
-      ? `${this.game.dailyDate} · ${this.game.difficulty.toUpperCase()}`
-      : this.game.difficulty.toUpperCase();
+    const capDiff = this.game.difficulty.charAt(0).toUpperCase() + this.game.difficulty.slice(1);
+    this.elTitle.textContent = this.game.dailyDate ? `Daily · ${spec.label}` : spec.label;
+    this.elSubtitle.textContent = capDiff;
     this.elMistakes.textContent = `${this.game.mistakes}/${this.game.maxMistakes}`;
+    if (this.elScore) this.elScore.textContent = String(this.game.score || 0);
     this.elTimer.textContent = formatTime(this.game.elapsed);
-    this.btnHint.textContent = `HINT(${this.game.hintsLeft})`;
+    if (this.elHintBadge) this.elHintBadge.textContent = String(this.game.hintsLeft);
     this.btnUndo.disabled = this.game.history.length === 0;
     this.btnNotes.setAttribute('aria-pressed', String(this.notesMode));
-
-    // Live completion progress bar
-    const total = this.game.size * this.game.size;
-    let filled = 0;
-    for (let r = 0; r < this.game.size; r++) {
-      for (let c = 0; c < this.game.size; c++) {
-        if (this.game.board[r][c] > 0) filled++;
-      }
-    }
-    const pct = Math.round((filled / total) * 100);
-    if (this.elProgressLabel) this.elProgressLabel.textContent = `${filled} / ${total} · ${pct}%`;
-    if (this.elProgressFill) this.elProgressFill.style.width = `${pct}%`;
+    if (this.elNotesBadge) this.elNotesBadge.textContent = this.notesMode ? 'ON' : 'OFF';
 
     if (this.selected && this.game.killer) {
       const [sr, sc] = this.selected;

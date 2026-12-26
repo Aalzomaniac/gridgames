@@ -1,6 +1,6 @@
 {
-  "name": "Aalzomaniac's Game Zone",
-  "short_name": "Aalzomaniac",
+  "name": "GRID GAME",
+  "short_name": "GRID GAME",
   "description": "Minimalist monochrome Sudoku and 2048 variation suite for phones.",
   "start_url": "./",
   "scope": "./",
