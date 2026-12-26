@@ -81,6 +81,7 @@ function showView(name) {
   currentView = name;
   document.body.classList.toggle('on-home', name === 'home');
   document.body.classList.toggle('on-sudoku', name === 'sudoku');
+  document.body.classList.toggle('on-2048', name === 'g2048');
 
   Object.entries(views).forEach(([key, el]) => {
     if (!el) return;
@@ -268,6 +269,7 @@ function toggleTheme() {
 
 document.getElementById('btn-theme').addEventListener('click', toggleTheme);
 document.getElementById('sdk-theme-quick').addEventListener('click', toggleTheme);
+document.getElementById('g2048-theme-quick').addEventListener('click', toggleTheme);
 
 // Difficulty selector
 document.querySelectorAll('.diff-btn').forEach((btn) => {

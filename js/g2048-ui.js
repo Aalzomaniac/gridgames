@@ -259,7 +259,7 @@ export class G2048UI {
 
   getCellMetrics(size) {
     const layer = this.elBoard.querySelector('.g2048-tile-layer');
-    const gap = 6;
+    const gap = 8;
     const rect = layer ? layer.getBoundingClientRect() : this.elBoard.getBoundingClientRect();
     const w = Math.max(100, rect.width);
     const cellSize = (w - gap * (size - 1)) / size;
@@ -300,13 +300,13 @@ export class G2048UI {
 
   updateHeaderMeta() {
     const spec = G2048_MODES[this.state.mode];
-    this.elTitle.textContent = spec.label;
+    this.elTitle.textContent = this.state.mode === 'classic4' ? '2048' : spec.label;
     this.elSub.textContent = spec.sub;
     this.elScore.textContent = String(this.state.score);
     this.elBest.textContent = String(this.bests[this.state.mode] || 0);
     this.elGoal.textContent = spec.zen ? 'ENDLESS' : `GOAL: ${spec.goal}`;
     this.elMoves.textContent = `MOVES: ${this.state.moves}`;
-    this.elTip.textContent = spec.desc;
+    this.elTip.innerHTML = `<strong>HOW TO PLAY:</strong> ${spec.desc}`;
     this.btnUndo.disabled = this.state.history.length === 0;
 
     if (this.state.timedSec > 0) {

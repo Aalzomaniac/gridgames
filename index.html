@@ -291,36 +291,43 @@
         <div class="sdk-numrow" id="sudoku-numpad" aria-label="Number keypad"></div>
       </section>
 
-      <!-- 2048 GAME VIEW -->
-      <section id="view-2048" class="view" aria-label="2048 game">
-        <div class="game-top-bar">
-          <div class="game-title-block">
-            <button type="button" class="back-btn" id="g2048-back" aria-label="Back to 2048 modes">←</button>
-            <div>
-              <h2 class="game-title" id="g2048-title">CLASSIC 2048</h2>
-              <div class="game-sub" id="g2048-subtitle">4×4 GRID</div>
+      <!-- 2048 GAME VIEW (Classic clean layout, pure shades of black) -->
+      <section id="view-2048" class="view g2048-screen" aria-label="2048 game">
+        <div class="g2048-nav">
+          <button type="button" class="sdk-nav-icon" id="g2048-back" aria-label="Back to 2048 modes">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <span class="g2048-nav-mode" id="g2048-subtitle">4×4 GRID</span>
+          <button type="button" class="sdk-nav-icon" id="g2048-theme-quick" aria-label="Invert theme">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
+          </button>
+        </div>
+
+        <div class="g2048-hero">
+          <h2 class="g2048-big-title" id="g2048-title">2048</h2>
+          <div class="g2048-score-pair">
+            <div class="g2048-stat-card">
+              <span class="g2048-stat-lbl">SCORE</span>
+              <span class="g2048-stat-val" id="g2048-score">0</span>
             </div>
-          </div>
-          <div class="ticker-row">
-            <div class="ticker-box">
-              <span class="ticker-lbl">SCORE</span>
-              <span class="ticker-val" id="g2048-score">0</span>
-            </div>
-            <div class="ticker-box">
-              <span class="ticker-lbl">BEST</span>
-              <span class="ticker-val" id="g2048-best">0</span>
+            <div class="g2048-stat-card">
+              <span class="g2048-stat-lbl">BEST</span>
+              <span class="g2048-stat-val" id="g2048-best">0</span>
             </div>
           </div>
         </div>
 
-        <div class="g2048-meta-strip">
-          <span id="g2048-goal-badge">GOAL: 2048</span>
-          <span id="g2048-timer-badge" class="hidden">02:00</span>
-          <span id="g2048-moves-badge">MOVES: 0</span>
+        <div class="g2048-sub-row">
+          <div class="g2048-sub-left">
+            <span id="g2048-goal-badge">GOAL: 2048</span>
+            <span id="g2048-timer-badge" class="g2048-timer-pill hidden">02:00</span>
+            <span id="g2048-moves-badge">MOVES: 0</span>
+          </div>
+          <button type="button" class="g2048-new-btn" id="g2048-new">New Game</button>
         </div>
 
-        <div class="board-stage">
-          <div class="g2048-frame corner-frame" id="g2048-frame">
+        <div class="g2048-stage">
+          <div class="g2048-frame-clean" id="g2048-frame">
             <div class="g2048-board" id="g2048-board" role="application" aria-label="2048 game board. Swipe or use arrow keys to move tiles."></div>
             <div class="board-veil hidden" id="g2048-veil">
               <div class="veil-card">
@@ -335,21 +342,13 @@
           </div>
         </div>
 
-        <p class="swipe-tip" id="g2048-rule-tip">Swipe anywhere on the grid (or use arrow keys) to merge.</p>
-
-        <div class="action-strip g2048-actions">
-          <button type="button" class="tool-btn" id="g2048-undo">UNDO</button>
-          <button type="button" class="tool-btn" id="g2048-new">RESTART</button>
-          <button type="button" class="tool-btn" id="g2048-rules">RULES</button>
-        </div>
-
-        <div class="dpad" aria-label="Directional controls">
-          <span aria-hidden="true"></span>
-          <button type="button" class="dpad-btn" data-dir="up" aria-label="Move up">↑</button>
-          <span aria-hidden="true"></span>
-          <button type="button" class="dpad-btn" data-dir="left" aria-label="Move left">←</button>
-          <button type="button" class="dpad-btn" data-dir="down" aria-label="Move down">↓</button>
-          <button type="button" class="dpad-btn" data-dir="right" aria-label="Move right">→</button>
+        <div class="g2048-foot">
+          <p class="g2048-how" id="g2048-rule-tip"><strong>HOW TO PLAY:</strong> Swipe to move tiles. When two matching tiles touch, they merge into one!</p>
+          <div class="g2048-foot-links">
+            <button type="button" class="g2048-link-btn" id="g2048-undo">UNDO</button>
+            <span>•</span>
+            <button type="button" class="g2048-link-btn" id="g2048-rules">RULES</button>
+          </div>
         </div>
       </section>
     </main>
